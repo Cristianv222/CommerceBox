@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema bloqueado — Licencia vencida</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -21,10 +22,10 @@
 </head>
 <body>
 <div class="card">
-  <h1>🔒 Sistema bloqueado</h1>
+  <h1><i class="bi bi-lock-fill"></i> Sistema bloqueado</h1>
   <p>La licencia venció el <b>{{ licencia.vencimiento_texto }}</b> y terminó el periodo de gracia ({{ licencia.fin_gracia_texto }}).</p>
   <p>Para reactivar el sistema, sube el comprobante de tu pago. Se desbloqueará apenas sea aprobado.</p>
-  {% if licencia.pago_pendiente %}<p class="pend">⏳ Ya hay un comprobante enviado y está en revisión. Recarga esta página luego de la aprobación.</p>{% endif %}
+  {% if licencia.pago_pendiente %}<p class="pend"><i class="bi bi-hourglass-split"></i> Ya hay un comprobante enviado y está en revisión. Recarga esta página luego de la aprobación.</p>{% endif %}
   <form id="f" enctype="multipart/form-data">
     <label for="c">Comprobante de pago (foto o PDF)</label>
     <input id="c" type="file" name="comprobante" accept="image/*,application/pdf" required>
@@ -50,9 +51,9 @@ document.getElementById('f').addEventListener('submit', async (ev) => {
   try {
     const r = await fetch('{% url "licencia:subir_comprobante" %}', { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: new FormData(ev.target), credentials: 'same-origin' });
     const d = await r.json().catch(() => ({}));
-    if (r.ok && d.success) { m.className = 'msg ok'; m.textContent = '✅ ' + d.mensaje; ev.target.reset(); }
-    else { m.className = 'msg err'; m.textContent = '❌ ' + (d.error || 'No se pudo enviar.'); }
-  } catch (e) { m.className = 'msg err'; m.textContent = '❌ Error de conexión.'; }
+    if (r.ok && d.success) { m.className = 'msg ok'; m.textContent = d.mensaje; ev.target.reset(); }
+    else { m.className = 'msg err'; m.textContent = (d.error || 'No se pudo enviar.'); }
+  } catch (e) { m.className = 'msg err'; m.textContent = 'Error de conexión.'; }
   b.disabled = false; b.textContent = 'Enviar comprobante';
 });
 </script>

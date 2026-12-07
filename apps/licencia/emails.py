@@ -54,7 +54,7 @@ def enviar_comprobante(pago, request, estado):
     nombre_archivo = os.path.basename(pago.comprobante.name)
     cuerpo = f"""
     <div style="font-family:sans-serif;max-width:600px;margin:auto;color:#1e293b">
-      <h2 style="color:#1A237E">💳 Comprobante de pago de licencia</h2>
+      <h2 style="color:#1A237E">Comprobante de pago de licencia</h2>
       <table style="width:100%;font-size:14px">
         <tr><td><b>Negocio:</b></td><td>{html.escape(negocio)}</td></tr>
         <tr><td><b>Sistema:</b></td><td>{html.escape(request.get_host())}</td></tr>
@@ -65,8 +65,8 @@ def enviar_comprobante(pago, request, estado):
         <tr><td><b>Nota:</b></td><td>{html.escape(pago.nota or '-')}</td></tr>
       </table>
       <p>El comprobante va adjunto. Al aprobar, el sistema se desbloquea y la licencia queda hasta el próximo día 5.</p>
-      <p>{_boton(base + '?accion=aprobar', '✅ Aprobar pago', '#16a34a')}
-         {_boton(base + '?accion=rechazar', '❌ Rechazar', '#dc2626')}</p>
+      <p>{_boton(base + '?accion=aprobar', 'Aprobar pago', '#16a34a')}
+         {_boton(base + '?accion=rechazar', 'Rechazar', '#dc2626')}</p>
       <p style="font-size:12px;color:#64748b">Se abrirá una página para confirmar. Cada enlace sirve una sola vez.</p>
     </div>"""
     _enviar(f"[{negocio}] Comprobante de pago de licencia", cuerpo,
@@ -83,7 +83,7 @@ def enviar_ayuda(request, motivo, descripcion, foto):
         adjuntos.append({'filename': os.path.basename(foto.name), 'content': list(foto.read())})
     cuerpo = f"""
     <div style="font-family:sans-serif;max-width:600px;margin:auto;color:#1e293b">
-      <h2 style="color:#1A237E">🆘 Solicitud de ayuda</h2>
+      <h2 style="color:#1A237E">Solicitud de ayuda</h2>
       <table style="width:100%;font-size:14px">
         <tr><td><b>Negocio:</b></td><td>{html.escape(negocio)}</td></tr>
         <tr><td><b>Sistema:</b></td><td>{html.escape(request.get_host())}</td></tr>
@@ -94,6 +94,6 @@ def enviar_ayuda(request, motivo, descripcion, foto):
       </table>
       <h3>Descripción</h3>
       <p style="white-space:pre-wrap;background:#f1f5f9;padding:12px;border-radius:8px">{html.escape(descripcion)}</p>
-      <p>{'📎 Captura adjunta.' if foto else 'Sin captura adjunta.'}</p>
+      <p>{'Captura adjunta.' if foto else 'Sin captura adjunta.'}</p>
     </div>"""
     _enviar(f"[{negocio}] Ayuda: {motivo}", cuerpo, adjuntos)

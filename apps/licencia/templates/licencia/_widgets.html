@@ -57,25 +57,25 @@
 <div class="lic-bar {{ licencia.fase|lower }}" id="licBar" role="alert">
   <span>
     {% if licencia.fase == 'AVISO' %}
-      ⚠️ Tu licencia vence el {{ licencia.vencimiento_texto }} — {% if licencia.dias_para_corte == 1 %}falta 1 día{% else %}faltan {{ licencia.dias_para_corte }} días{% endif %}.
+      <i class="bi bi-exclamation-triangle-fill"></i> Tu licencia vence el {{ licencia.vencimiento_texto }} — {% if licencia.dias_para_corte == 1 %}falta 1 día{% else %}faltan {{ licencia.dias_para_corte }} días{% endif %}.
     {% elif licencia.fase == 'VENCE_HOY' %}
-      🔴 Tu licencia vence HOY. Realiza tu pago para evitar el bloqueo.
+      <i class="bi bi-exclamation-circle-fill"></i> Tu licencia vence HOY. Realiza tu pago para evitar el bloqueo.
     {% else %}
-      🚨 LICENCIA VENCIDA — el sistema se bloqueará {% if licencia.dias_para_bloqueo == 0 %}MAÑANA{% else %}en {{ licencia.dias_para_bloqueo|add:1 }} días{% endif %} (el {{ licencia.fin_gracia|date:"d/m" }} es el último día). Paga ahora.
+      <i class="bi bi-exclamation-octagon-fill"></i> LICENCIA VENCIDA — el sistema se bloqueará {% if licencia.dias_para_bloqueo == 0 %}MAÑANA{% else %}en {{ licencia.dias_para_bloqueo|add:1 }} días{% endif %} (el {{ licencia.fin_gracia|date:"d/m" }} es el último día). Paga ahora.
     {% endif %}
     {% if licencia.pago_pendiente %}<em style="font-weight:400">(Comprobante enviado, en revisión)</em>{% endif %}
   </span>
   <button type="button" onclick="licAbrir('licPago')">Subir comprobante</button>
-  {% if licencia.fase == 'AVISO' %}<button type="button" class="lic-cerrar" title="Ocultar por hoy" onclick="licOcultarBarra()">✕</button>{% endif %}
+  {% if licencia.fase == 'AVISO' %}<button type="button" class="lic-cerrar" title="Ocultar por hoy" onclick="licOcultarBarra()"><i class="bi bi-x-lg"></i></button>{% endif %}
 </div>
 {% endif %}
 
-<button type="button" class="lic-help-btn" title="Ayuda / Reportar un problema" aria-label="Ayuda" onclick="licAbrir('licAyuda')">?</button>
+<button type="button" class="lic-help-btn" title="Ayuda / Reportar un problema" aria-label="Ayuda" onclick="licAbrir('licAyuda')"><i class="bi bi-question-lg"></i></button>
 
 {% if licencia %}
 <div class="lic-overlay" id="licPago" onclick="if(event.target===this)licCerrar('licPago')">
   <form class="lic-dialog" onsubmit="return licEnviar(event, '{% url 'licencia:subir_comprobante' %}', 'licPago')">
-    <h3>💳 Subir comprobante de pago</h3>
+    <h3><i class="bi bi-receipt"></i> Subir comprobante de pago</h3>
     <p>Adjunta la foto o PDF de tu transferencia. Se activará apenas sea aprobado.</p>
     <label for="licCompFile">Comprobante</label>
     <input id="licCompFile" type="file" name="comprobante" accept="image/*,application/pdf" required>
@@ -98,10 +98,10 @@
 <div class="lic-overlay" id="licAlerta">
   <div class="lic-dialog lic-alerta" role="alertdialog">
     {% if licencia.fase == 'GRACIA' %}
-    <h3>🚨 Licencia vencida</h3>
+    <h3><i class="bi bi-exclamation-octagon-fill"></i> Licencia vencida</h3>
     <p>Tu licencia venció el {{ licencia.vencimiento_texto }}. El sistema se <b>bloqueará por completo</b> después del {{ licencia.fin_gracia_texto }} si no se registra el pago.</p>
     {% else %}
-    <h3>🔴 Tu licencia vence hoy</h3>
+    <h3><i class="bi bi-exclamation-circle-fill"></i> Tu licencia vence hoy</h3>
     <p>Realiza el pago hoy para evitar avisos y el bloqueo del sistema después del {{ licencia.fin_gracia_texto }}.</p>
     {% endif %}
     {% if licencia.pago_pendiente %}<p><b>Ya enviaste un comprobante; está en revisión.</b></p>{% endif %}
@@ -115,19 +115,19 @@
 
 <div class="lic-overlay" id="licHistorial" onclick="if(event.target===this)licCerrar('licHistorial')">
   <div class="lic-dialog" style="max-width:640px">
-    <h3>🔑 Licencia del sistema</h3>
+    <h3><i class="bi bi-key-fill"></i> Licencia del sistema</h3>
     <p>Próximo corte: <b>{{ licencia.vencimiento_texto }}</b> (día 5 de cada mes).</p>
     <div id="licHistBody" style="max-height:50vh;overflow:auto"></div>
     <div class="lic-acciones">
       <button type="button" class="lic-sec" onclick="licCerrar('licHistorial')">Cerrar</button>
-      <button type="button" class="lic-pri" onclick="licCerrar('licHistorial'); licAbrir('licPago')">💳 Renovar licencia</button>
+      <button type="button" class="lic-pri" onclick="licCerrar('licHistorial'); licAbrir('licPago')"><i class="bi bi-credit-card-2-front-fill"></i> Renovar licencia</button>
     </div>
   </div>
 </div>
 
 <div class="lic-overlay" id="licAyuda" onclick="if(event.target===this)licCerrar('licAyuda')">
   <form class="lic-dialog" onsubmit="return licEnviar(event, '{% url 'licencia:ayuda' %}', 'licAyuda')">
-    <h3>🆘 ¿Necesitas ayuda?</h3>
+    <h3><i class="bi bi-question-circle-fill"></i> ¿Necesitas ayuda?</h3>
     <p>Cuéntanos qué pasó. Si puedes, adjunta una foto o captura del problema.</p>
     <label for="licAyMotivo">Motivo</label>
     <select id="licAyMotivo" name="motivo">
@@ -200,10 +200,10 @@
       const r = await fetch(url, { method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: new FormData(form), credentials: 'same-origin' });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.success) {
-        msg.className = 'lic-msg ok'; msg.textContent = '✅ ' + d.mensaje; form.reset();
+        msg.className = 'lic-msg ok'; msg.textContent = d.mensaje; form.reset();
         setTimeout(() => licCerrar(id), 2500);
-      } else { msg.className = 'lic-msg err'; msg.textContent = '❌ ' + (d.error || 'No se pudo enviar.'); }
-    } catch (e) { msg.className = 'lic-msg err'; msg.textContent = '❌ Error de conexión.'; }
+      } else { msg.className = 'lic-msg err'; msg.textContent = (d.error || 'No se pudo enviar.'); }
+    } catch (e) { msg.className = 'lic-msg err'; msg.textContent = 'Error de conexión.'; }
     btn.disabled = false; btn.textContent = txt;
     return false;
   };
