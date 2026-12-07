@@ -204,6 +204,9 @@
                                                     <a x-show="item.estado === 'AUTORIZADO'" :href="'/sri/descargar/pdf/' + item.id + '/'" class="btn btn-light p-1" target="_blank" title="PDF">
                                                         <i class="bi bi-file-pdf text-danger"></i>
                                                     </a>
+                                                    <button type="button" x-show="item.clave_acceso" @click="reprintTicket(item)" class="btn btn-light p-1" title="Reimprimir ticket">
+                                                        <i class="bi bi-printer text-primary"></i>
+                                                    </button>
                                                 </div>
                                             </div>
                                         </td>
@@ -821,6 +824,20 @@
                         item.estado = 'CREADO';
                     } else { alert(result.message); }
                 } catch (err) { console.error(err); }
+            },
+            async reprintTicket(item) {
+                try {
+                    const response = await fetch(`/panel/api/ventas/${item.venta_id}/reimprimir-ticket/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ abrir_gaveta: false })
+                    });
+                    const result = await response.json();
+                    alert(result.success ? (result.mensaje || 'Ticket enviado a la impresora') : (result.error || 'Error al imprimir'));
+                } catch (err) { console.error(err); alert('Error de conexión con el servidor'); }
             },
             async resendEmail(item) {
                 if (item.estado !== 'AUTORIZADO') return;

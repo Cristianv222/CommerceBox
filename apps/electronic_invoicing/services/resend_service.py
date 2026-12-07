@@ -36,6 +36,16 @@ class ResendInvoicingService:
 
         attachments = []
         
+        # 0. Si no hay PDF guardado (falló antes), regenerarlo
+        if not comprobante.pdf_ride:
+            try:
+                from django.core.files.base import ContentFile
+                from .ride_generator import RIDEGenerator
+                buf = RIDEGenerator(comprobante).generar_pdf()
+                comprobante.pdf_ride.save(f"RIDE_{comprobante.clave_acceso}.pdf", ContentFile(buf.getvalue()), save=True)
+            except Exception as e:
+                logger.error(f"No se pudo regenerar el RIDE para el email: {e}")
+
         # 1. Adjuntar PDF RIDE
         if comprobante.pdf_ride:
             try:

@@ -905,7 +905,7 @@ class PrinterService:
         return comandos
     
     @staticmethod
-    def generar_etiqueta_producto(
+    def generar_etiqueta_producto_escpos(
         producto_codigo: str,
         producto_nombre: str,
         precio: float,
@@ -1145,7 +1145,7 @@ class PrinterService:
         return comandos
     
     @staticmethod
-    def generar_etiqueta_producto(nombre, codigo, precio, codigo_barras, ancho_mm=62, alto_mm=29):
+    def generar_etiqueta_producto(nombre, codigo, precio, codigo_barras, ancho_mm=62, alto_mm=29, copias=1):
         """
         Genera etiqueta de producto con TSPL
         
@@ -1156,11 +1156,15 @@ class PrinterService:
             codigo_barras: Código para el código de barras
             ancho_mm: Ancho de la etiqueta en mm
             alto_mm: Alto de la etiqueta en mm
+            copias: Etiquetas a imprimir en UN solo trabajo (PRINT n,1)
         
         Returns:
             bytes: Comandos TSPL
         """
         comandos = b''
+        copias = max(1, int(copias or 1))
+        clean = lambda t: str(t).replace('"', "'").replace('\r', ' ').replace('\n', ' ')
+        nombre, codigo, codigo_barras = clean(nombre), clean(codigo), clean(codigo_barras)
         
         # Configuración
         comandos += f'SIZE {ancho_mm} mm, {alto_mm} mm\r\n'.encode('ascii')
@@ -1182,7 +1186,7 @@ class PrinterService:
         comandos += f'BARCODE 10,120,"128",60,1,0,2,2,"{codigo_barras}"\r\n'.encode('ascii')
         
         # Imprimir
-        comandos += b'PRINT 1,1\r\n'
+        comandos += f'PRINT {copias},1\r\n'.encode('ascii')
         
         return comandos
     

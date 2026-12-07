@@ -790,7 +790,7 @@ def imprimir_etiqueta_producto(request):
         logger.info(f"   Copias: {copias}")
         
         # Generar etiqueta
-        comandos = PrinterService.generar_etiqueta_producto(
+        comandos = PrinterService.generar_etiqueta_producto_escpos(
             producto_codigo=producto_codigo,
             producto_nombre=producto_nombre,
             precio=precio,

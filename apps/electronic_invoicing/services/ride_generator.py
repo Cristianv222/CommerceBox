@@ -132,14 +132,18 @@ class RIDEGenerator:
         elements.append(Spacer(1, 0.5*cm))
 
         data = [["Cod. Principal", "Cant", "Descripción", "Precio Unitario", "Descuento", "Precio Total"]]
+        D0 = Decimal('0')
         for det in self.venta.detalles.all():
+            es_quintal = det.producto.es_quintal()
+            cantidad = (det.peso_vendido if es_quintal else det.cantidad_unidades) or D0
+            precio = (det.precio_por_unidad_peso if es_quintal else det.precio_unitario) or D0
             data.append([
-                det.producto.codigo_barras or "N/A",
-                f"{det.cantidad_unidades:.2f}",
-                det.producto.nombre,
-                f"{det.precio_unitario:.2f}",
-                f"{det.descuento_monto:.2f}",
-                f"{det.total:.2f}"
+                (det.producto.codigo_barras or "N/A")[:25],
+                f"{cantidad:.2f}",
+                Paragraph(str(det.producto.nombre), self.styles['Small']),
+                f"{precio:.2f}",
+                f"{(det.descuento_monto or D0):.2f}",
+                f"{(det.subtotal or D0):.2f}"
             ])
 
         t = Table(data, colWidths=[2.5*cm, 1.5*cm, 8*cm, 2.5*cm, 2*cm, 2.5*cm])
@@ -175,20 +179,22 @@ class RIDEGenerator:
         subtotal_0 = Decimal('0.00')
         for det in self.venta.detalles.all():
             if det.aplica_iva:
-                subtotal_15 += det.subtotal
+                subtotal_15 += det.subtotal or Decimal('0.00')
             else:
-                subtotal_0 += det.subtotal
+                subtotal_0 += det.subtotal or Decimal('0.00')
         
-        total_iva = self.venta.impuestos
-        total_factura = self.venta.total
+        total_iva = self.venta.impuestos or Decimal('0.00')
+        total_factura = self.venta.total or Decimal('0.00')
+        subtotal_venta = self.venta.subtotal or Decimal('0.00')
+        descuento_venta = self.venta.descuento or Decimal('0.00')
         
         totales_data = [
             ["SUBTOTAL 15%", f"{subtotal_15:.2f}"],
             ["SUBTOTAL 0%", f"{subtotal_0:.2f}"],
-            ["SUBTOTAL SIN IMPUESTOS", f"{self.venta.subtotal:.2f}"],
-            ["TOTAL Descuento", f"{self.venta.descuento:.2f}"],
+            ["SUBTOTAL SIN IMPUESTOS", f"{subtotal_venta:.2f}"],
+            ["TOTAL Descuento", f"{descuento_venta:.2f}"],
             ["IVA 15%", f"{total_iva:.2f}"],
-            [Paragraph("<b>VALOR TOTAL</b>", self.styles['BoldSmall']), f"<b>{total_factura:.2f}</b>"]
+            [Paragraph("<b>VALOR TOTAL</b>", self.styles['BoldSmall']), Paragraph(f"<b>{total_factura:.2f}</b>", ParagraphStyle('TotR', parent=self.styles['BoldSmall'], alignment=2))]
         ]
         
         totales_table = Table(totales_data, colWidths=[doc.width*0.3, doc.width*0.2])

@@ -4392,6 +4392,30 @@ def generar_comandos_ticket_bytes(venta, abrir_gaveta=False):
     ticket += b"=" * 42 + b"\n"
     
     # ========================================
+    # INFORMACIÓN SRI (solo clave real del comprobante electrónico)
+    # ========================================
+    clave_sri = None
+    try:
+        ce = venta.comprobante_electronico
+        if ce.clave_acceso:
+            clave_sri = ce.clave_acceso
+            ambiente_sri = 'PRODUCCION' if ce.ambiente == 2 else 'PRUEBAS'
+            estado_sri = ce.estado
+    except Exception:
+        pass
+    if clave_sri:
+        ticket += CENTER + BOLD_ON + b"FACTURA ELECTRONICA SRI\n" + BOLD_OFF
+        ticket += b"CLAVE DE ACCESO / AUTORIZACION:\n"
+        ticket += clave_sri[:25].encode('ascii') + b"\n"
+        ticket += clave_sri[25:].encode('ascii') + b"\n"
+        ticket += f"AMBIENTE: {ambiente_sri}\n".encode('utf-8')
+        ticket += b"EMISION: NORMAL\n"
+        ticket += f"ESTADO: {estado_sri}\n".encode('utf-8')
+        ticket += b"Consulte su factura en:\n"
+        ticket += b"srienlinea.sri.gob.ec\n"
+        ticket += b"-" * 42 + b"\n"
+    
+    # ========================================
     # PIE DE PÁGINA
     # ========================================
     ticket += b"\n"
@@ -4403,8 +4427,9 @@ def generar_comandos_ticket_bytes(venta, abrir_gaveta=False):
         sitio = config.sitio_web.replace('https://', '').replace('http://', '')
         ticket += sitio.encode('utf-8') + b"\n"
     
-    ticket += b"Este documento no tiene\n"
-    ticket += b"validez tributaria\n"
+    if not clave_sri:
+        ticket += b"Este documento no tiene\n"
+        ticket += b"validez tributaria\n"
     ticket += b"\n"
     ticket += b"Conserve este ticket para\n"
     ticket += b"cambios y devoluciones\n"
@@ -8054,16 +8079,14 @@ def producto_imprimir_codigo(request, producto_id):
         
         logger.info(f"   Impresora seleccionada: {impresora.nombre}")
         
-            # Generar comandos para las copias
-        comandos_completos = b''
-        
-        for i in range(copias):
-            # Generar etiqueta individual
-            comandos = PrinterService.generar_etiqueta_producto(
+        # Un SOLO trabajo TSPL con PRINT n,1: la impresora saca las n etiquetas
+        # seguidas sin reenviar/recalibrar entre copias (evita etiquetas saltadas).
+        comandos = PrinterService.generar_etiqueta_producto(
             nombre=producto.nombre,
             codigo=producto.codigo_barras,
             precio=float(producto.precio_venta or 0),
-            codigo_barras=producto.codigo_barras
+            codigo_barras=producto.codigo_barras,
+            copias=copias
         )
 
         if not comandos:
@@ -8085,7 +8108,7 @@ def producto_imprimir_codigo(request, producto_id):
             formato='TSPL',
             prioridad=2,
             estado='PENDIENTE',
-            copias=copias,  # ✅ El agente imprimirá N copias automáticamente
+            copias=1,  # las N copias ya van dentro del TSPL (PRINT n,1)
             creado_por=request.user,
             metadata={
                 'descripcion': f'Código de barras: {producto.nombre} ({copias} copia(s))',
