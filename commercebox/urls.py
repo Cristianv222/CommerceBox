@@ -128,6 +128,9 @@ urlpatterns = [
     
     # Mapeo de facturación electrónica
     path('sri/', include('apps.electronic_invoicing.urls', namespace='electronic_invoicing')),
+
+    # Licencia mensual y ayuda
+    path('licencia/', include('apps.licencia.urls', namespace='licencia')),
     
     # ========================================
     # 🔧 CAPTURA DE URLs MALFORMADAS - AGENTE .EXE

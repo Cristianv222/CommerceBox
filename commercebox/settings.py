@@ -64,6 +64,7 @@ COMMERCEBOX_APPS = [
     'apps.custom_admin',
     'apps.stock_alert_system',
     'apps.electronic_invoicing',
+    'apps.licencia',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + COMMERCEBOX_APPS
@@ -82,6 +83,8 @@ MIDDLEWARE = [
     'apps.authentication.middleware.DualAuthenticationMiddleware',  # Autenticación dual JWT + Sessions
     # 🆕 AGREGADO: Middleware para leer JWT desde cookies HTTP-only
     'apps.authentication.middleware.JWTAuthFromCookieMiddleware',
+    # Bloqueo por licencia vencida (después de la autenticación)
+    'apps.licencia.middleware.LicenciaMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # Middleware para excluir CSRF del agente
@@ -104,6 +107,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.context_processors.system_config',
+                'apps.licencia.context_processors.licencia',
             ],
         },
     },
@@ -469,6 +473,10 @@ DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@commercebox.c
 
 # Resend API Configuration
 RESEND_API_KEY = config('RESEND_API_KEY', default='')
+
+# Licencia mensual (corte día 5, 3 días de gracia). LICENCIA_ACTIVA=False la desactiva por completo.
+LICENCIA_ACTIVA = config('LICENCIA_ACTIVA', default=True, cast=bool)
+LICENCIA_EMAIL_ADMIN = config('LICENCIA_EMAIL_ADMIN', default='1029cristianvasquez@gmail.com')
 
 # ============================================================================
 # 🔧 CORRECCIÓN 6: CONFIGURACIÓN DE SESIONES - CRÍTICO PARA AUTENTICACIÓN

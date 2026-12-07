@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema bloqueado — Licencia vencida</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+    font-family: system-ui, sans-serif; background: #0f172a; color: #1e293b; }
+  .card { background: #fff; border-radius: 14px; max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 25px 60px rgba(0,0,0,.4); }
+  h1 { margin: 0 0 8px; font-size: 22px; color: #b91c1c; }
+  p { color: #475569; font-size: 15px; line-height: 1.5; margin: 0 0 12px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 4px; }
+  input, textarea { width: 100%; padding: 9px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  textarea { min-height: 60px; resize: vertical; }
+  button { margin-top: 18px; width: 100%; padding: 12px; border: none; border-radius: 8px; background: #1A237E; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .msg { margin-top: 12px; font-size: 14px; display: none; } .ok { display: block; color: #15803d; } .err { display: block; color: #b91c1c; }
+  .pend { background: #fef3c7; color: #92400e; padding: 10px; border-radius: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🔒 Sistema bloqueado</h1>
+  <p>La licencia venció el <b>{{ licencia.vencimiento_texto }}</b> y terminó el periodo de gracia ({{ licencia.fin_gracia_texto }}).</p>
+  <p>Para reactivar el sistema, sube el comprobante de tu pago. Se desbloqueará apenas sea aprobado.</p>
+  {% if licencia.pago_pendiente %}<p class="pend">⏳ Ya hay un comprobante enviado y está en revisión. Recarga esta página luego de la aprobación.</p>{% endif %}
+  <form id="f" enctype="multipart/form-data">
+    <label for="c">Comprobante de pago (foto o PDF)</label>
+    <input id="c" type="file" name="comprobante" accept="image/*,application/pdf" required>
+    <label for="n">Tu nombre</label>
+    <input id="n" type="text" name="nombre" maxlength="150" placeholder="Quién realiza el pago">
+    <label for="t">Nota (opcional)</label>
+    <textarea id="t" name="nota" placeholder="Ej: transferencia Banco Pichincha"></textarea>
+    <button type="submit" id="b">Enviar comprobante</button>
+    <div class="msg" id="m"></div>
+  </form>
+</div>
+<script>
+document.getElementById('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = document.getElementById('b'), m = document.getElementById('m');
+  const file = document.getElementById('c').files[0];
+  if (file && file.size > 5 * 1024 * 1024) { m.className = 'msg err'; m.textContent = 'El archivo pesa más de 5 MB.'; return; }
+  b.disabled = true; b.textContent = 'Enviando...';
+  try {
+    const r = await fetch('{% url "licencia:subir_comprobante" %}', { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: new FormData(ev.target), credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.success) { m.className = 'msg ok'; m.textContent = '✅ ' + d.mensaje; ev.target.reset(); }
+    else { m.className = 'msg err'; m.textContent = '❌ ' + (d.error || 'No se pudo enviar.'); }
+  } catch (e) { m.className = 'msg err'; m.textContent = '❌ Error de conexión.'; }
+  b.disabled = false; b.textContent = 'Enviar comprobante';
+});
+</script>
+</body>
+</html>

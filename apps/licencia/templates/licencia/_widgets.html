@@ -1,0 +1,174 @@
+{# Barra de aviso de licencia + botón flotante de ayuda. Se incluye en base_admin.html #}
+<style>
+  .lic-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100002; display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap; padding: 8px 16px; font: 600 14px/1.3 system-ui, sans-serif; color: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,.15); }
+  .lic-bar.aviso { background: #d97706; }
+  .lic-bar.vence_hoy { background: #dc2626; }
+  .lic-bar.gracia { background: #b91c1c; animation: lic-parpadeo 1s steps(2, start) infinite; }
+  @keyframes lic-parpadeo { 0% { background: #b91c1c; } 50% { background: #f43f5e; } }
+  .lic-bar button { border: 2px solid #fff; background: rgba(255,255,255,.15); color: #fff; border-radius: 6px; padding: 4px 12px; font-weight: 700; cursor: pointer; }
+  .lic-bar button:hover { background: rgba(255,255,255,.3); }
+  .lic-bar .lic-cerrar { border: none; background: none; font-size: 18px; padding: 0 4px; }
+  body.lic-con-barra { padding-bottom: 48px !important; }
+  .lic-help-btn { position: fixed; right: 18px; bottom: 18px; z-index: 100001; width: 48px; height: 48px; border-radius: 50%; border: none;
+    background: #1A237E; color: #fff; font-size: 22px; box-shadow: 0 6px 18px rgba(15,23,42,.3); cursor: pointer; opacity: .85; }
+  .lic-help-btn:hover { opacity: 1; }
+  body.lic-con-barra .lic-help-btn { bottom: 66px; }
+  .lic-overlay { position: fixed; inset: 0; z-index: 100003; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .lic-overlay.show { display: flex; }
+  .lic-dialog { background: #fff; color: #1e293b; border-radius: 12px; width: 100%; max-width: 460px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.3); font-family: system-ui, sans-serif; }
+  .lic-dialog h3 { margin: 0 0 6px; font-size: 18px; }
+  .lic-dialog p { margin: 0 0 12px; font-size: 14px; color: #475569; }
+  .lic-dialog label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  .lic-dialog input[type=file], .lic-dialog select, .lic-dialog textarea { width: 100%; font-size: 14px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+  .lic-dialog textarea { min-height: 110px; resize: vertical; }
+  .lic-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .lic-acciones button { border: none; border-radius: 8px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  .lic-sec { background: #e2e8f0; color: #1e293b; }
+  .lic-pri { background: #1A237E; color: #fff; }
+  .lic-pri:disabled { opacity: .6; cursor: wait; }
+  .lic-msg { font-size: 13px; margin-top: 10px; display: none; }
+  .lic-msg.ok { display: block; color: #15803d; } .lic-msg.err { display: block; color: #b91c1c; }
+  .lic-alerta h3 { color: #b91c1c; }
+  @media print { .lic-bar, .lic-help-btn, .lic-overlay { display: none !important; } body.lic-con-barra { padding-bottom: 0 !important; } }
+  @media (prefers-reduced-motion: reduce) { .lic-bar.gracia { animation: none; } }
+</style>
+
+{% if licencia and licencia.mostrar_barra %}
+<div class="lic-bar {{ licencia.fase|lower }}" id="licBar" role="alert">
+  <span>
+    {% if licencia.fase == 'AVISO' %}
+      ⚠️ Tu licencia vence el {{ licencia.vencimiento_texto }} — {% if licencia.dias_para_corte == 1 %}falta 1 día{% else %}faltan {{ licencia.dias_para_corte }} días{% endif %}.
+    {% elif licencia.fase == 'VENCE_HOY' %}
+      🔴 Tu licencia vence HOY. Realiza tu pago para evitar el bloqueo.
+    {% else %}
+      🚨 LICENCIA VENCIDA — el sistema se bloqueará {% if licencia.dias_para_bloqueo == 0 %}MAÑANA{% else %}en {{ licencia.dias_para_bloqueo|add:1 }} días{% endif %} (el {{ licencia.fin_gracia|date:"d/m" }} es el último día). Paga ahora.
+    {% endif %}
+    {% if licencia.pago_pendiente %}<em style="font-weight:400">(Comprobante enviado, en revisión)</em>{% endif %}
+  </span>
+  <button type="button" onclick="licAbrir('licPago')">Subir comprobante</button>
+  {% if licencia.fase == 'AVISO' %}<button type="button" class="lic-cerrar" title="Ocultar por hoy" onclick="licOcultarBarra()">✕</button>{% endif %}
+</div>
+{% endif %}
+
+<button type="button" class="lic-help-btn" title="Ayuda / Reportar un problema" aria-label="Ayuda" onclick="licAbrir('licAyuda')">?</button>
+
+{% if licencia and licencia.mostrar_barra %}
+<div class="lic-overlay" id="licPago" onclick="if(event.target===this)licCerrar('licPago')">
+  <form class="lic-dialog" onsubmit="return licEnviar(event, '{% url 'licencia:subir_comprobante' %}', 'licPago')">
+    <h3>💳 Subir comprobante de pago</h3>
+    <p>Adjunta la foto o PDF de tu transferencia. Se activará apenas sea aprobado.</p>
+    <label for="licCompFile">Comprobante</label>
+    <input id="licCompFile" type="file" name="comprobante" accept="image/*,application/pdf" required>
+    <label for="licCompNota">Nota (opcional)</label>
+    <textarea id="licCompNota" name="nota" style="min-height:60px" placeholder="Ej: transferencia Banco Pichincha"></textarea>
+    <div class="lic-msg"></div>
+    <div class="lic-acciones">
+      <button type="button" class="lic-sec" onclick="licCerrar('licPago')">Cancelar</button>
+      <button type="submit" class="lic-pri">Enviar comprobante</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if licencia and licencia.fase == 'GRACIA' or licencia.fase == 'VENCE_HOY' %}
+<div class="lic-overlay" id="licAlerta">
+  <div class="lic-dialog lic-alerta" role="alertdialog">
+    {% if licencia.fase == 'GRACIA' %}
+    <h3>🚨 Licencia vencida</h3>
+    <p>Tu licencia venció el {{ licencia.vencimiento_texto }}. El sistema se <b>bloqueará por completo</b> después del {{ licencia.fin_gracia_texto }} si no se registra el pago.</p>
+    {% else %}
+    <h3>🔴 Tu licencia vence hoy</h3>
+    <p>Realiza el pago hoy para evitar avisos y el bloqueo del sistema después del {{ licencia.fin_gracia_texto }}.</p>
+    {% endif %}
+    {% if licencia.pago_pendiente %}<p><b>Ya enviaste un comprobante; está en revisión.</b></p>{% endif %}
+    <div class="lic-acciones">
+      <button type="button" class="lic-sec" onclick="licPosponer()">Recordar luego</button>
+      <button type="button" class="lic-pri" onclick="licCerrar('licAlerta'); licAbrir('licPago')">Subir comprobante</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="lic-overlay" id="licAyuda" onclick="if(event.target===this)licCerrar('licAyuda')">
+  <form class="lic-dialog" onsubmit="return licEnviar(event, '{% url 'licencia:ayuda' %}', 'licAyuda')">
+    <h3>🆘 ¿Necesitas ayuda?</h3>
+    <p>Cuéntanos qué pasó. Si puedes, adjunta una foto o captura del problema.</p>
+    <label for="licAyMotivo">Motivo</label>
+    <select id="licAyMotivo" name="motivo">
+      <option>Error en el sistema</option>
+      <option>Facturación electrónica (SRI)</option>
+      <option>Impresora / tickets / etiquetas</option>
+      <option>Inventario o productos</option>
+      <option>Ventas o caja</option>
+      <option>Otro</option>
+    </select>
+    <label for="licAyDesc">Describe el problema</label>
+    <textarea id="licAyDesc" name="descripcion" required minlength="5" placeholder="¿Qué estabas haciendo y qué salió mal?"></textarea>
+    <label for="licAyFoto">Foto o captura (opcional)</label>
+    <input id="licAyFoto" type="file" name="foto" accept="image/*">
+    <input type="hidden" name="pagina" value="">
+    <div class="lic-msg"></div>
+    <div class="lic-acciones">
+      <button type="button" class="lic-sec" onclick="licCerrar('licAyuda')">Cancelar</button>
+      <button type="submit" class="lic-pri">Enviar</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  const CSRF = '{{ csrf_token }}';
+  const hoy = new Date().toISOString().slice(0, 10);
+  const bar = document.getElementById('licBar');
+  if (bar) {
+    if (bar.classList.contains('aviso') && localStorage.getItem('licBarOculta') === hoy) bar.style.display = 'none';
+    else document.body.classList.add('lic-con-barra');
+  }
+  window.licOcultarBarra = function () {
+    localStorage.setItem('licBarOculta', hoy);
+    bar.style.display = 'none';
+    document.body.classList.remove('lic-con-barra');
+  };
+  window.licAbrir = function (id) {
+    const el = document.getElementById(id); if (!el) return;
+    el.querySelectorAll('.lic-msg').forEach(m => { m.className = 'lic-msg'; m.textContent = ''; });
+    const pag = el.querySelector('input[name=pagina]'); if (pag) pag.value = location.href;
+    el.classList.add('show');
+  };
+  window.licCerrar = function (id) { const el = document.getElementById(id); if (el) el.classList.remove('show'); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') ['licPago', 'licAyuda'].forEach(licCerrar);
+  });
+  window.licEnviar = async function (ev, url, id) {
+    ev.preventDefault();
+    const form = ev.target, btn = form.querySelector('button[type=submit]'), msg = form.querySelector('.lic-msg');
+    const f = form.querySelector('input[type=file]').files[0];
+    if (f && f.size > 5 * 1024 * 1024) { msg.className = 'lic-msg err'; msg.textContent = 'El archivo pesa más de 5 MB.'; return false; }
+    btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Enviando...';
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: new FormData(form), credentials: 'same-origin' });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.success) {
+        msg.className = 'lic-msg ok'; msg.textContent = '✅ ' + d.mensaje; form.reset();
+        setTimeout(() => licCerrar(id), 2500);
+      } else { msg.className = 'lic-msg err'; msg.textContent = '❌ ' + (d.error || 'No se pudo enviar.'); }
+    } catch (e) { msg.className = 'lic-msg err'; msg.textContent = '❌ Error de conexión.'; }
+    btn.disabled = false; btn.textContent = txt;
+    return false;
+  };
+
+  // Aviso emergente repetido (día del corte y días de gracia): cada 10 minutos
+  const alerta = document.getElementById('licAlerta');
+  if (alerta) {
+    const CADA_MS = 10 * 60 * 1000;
+    const revisar = () => {
+      const ult = parseInt(localStorage.getItem('licAlertaTs') || '0', 10);
+      if (Date.now() - ult >= CADA_MS && !document.querySelector('.lic-overlay.show')) alerta.classList.add('show');
+    };
+    window.licPosponer = function () { localStorage.setItem('licAlertaTs', String(Date.now())); licCerrar('licAlerta'); };
+    setTimeout(revisar, 1500);
+    setInterval(revisar, 60 * 1000);
+  }
+})();
+</script>

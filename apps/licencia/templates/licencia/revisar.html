@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Revisar pago de licencia</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: system-ui, sans-serif; background: #f1f5f9; color: #1e293b; }
+  .card { background: #fff; border-radius: 14px; max-width: 520px; width: 100%; padding: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.1); }
+  h1 { margin: 0 0 12px; font-size: 20px; }
+  table { width: 100%; font-size: 14px; margin-bottom: 14px; } td { padding: 4px 0; vertical-align: top; } td:first-child { font-weight: 600; width: 40%; }
+  img { max-width: 100%; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 14px; }
+  .btns { display: flex; gap: 10px; } .btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .ap { background: #16a34a; } .re { background: #dc2626; } .sug { outline: 3px solid #fbbf24; outline-offset: 2px; }
+  .res { padding: 12px; border-radius: 8px; font-weight: 600; } .ok { background: #dcfce7; color: #166534; } .no { background: #fee2e2; color: #991b1b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>💳 Pago de licencia</h1>
+  <table>
+    <tr><td>Enviado</td><td>{{ pago.creado|date:"d/m/Y H:i" }}</td></tr>
+    <tr><td>Subido por</td><td>{{ pago.subido_por|default:"-" }}</td></tr>
+    <tr><td>Nota</td><td>{{ pago.nota|default:"-" }}</td></tr>
+    <tr><td>Corte actual</td><td>{{ licencia.vencimiento_texto }} ({{ licencia.fase }})</td></tr>
+    <tr><td>Estado</td><td><b>{{ pago.get_estado_display }}</b></td></tr>
+  </table>
+  {% if not es_pdf %}<img src="{% url 'licencia:archivo' pago.token %}" alt="Comprobante">{% else %}<p><a href="{% url 'licencia:archivo' pago.token %}" target="_blank" rel="noopener">Ver comprobante (PDF)</a></p>{% endif %}
+
+  {% if resultado %}
+    <div class="res {% if pago.estado == 'APROBADO' %}ok{% else %}no{% endif %}">{{ resultado }}</div>
+  {% elif pago.estado == 'PENDIENTE' %}
+    <form method="post" class="btns">
+      {% csrf_token %}
+      <button type="submit" name="accion" value="aprobar" class="ap {% if accion == 'aprobar' %}sug{% endif %}">✅ Confirmar aprobación</button>
+      <button type="submit" name="accion" value="rechazar" class="re {% if accion == 'rechazar' %}sug{% endif %}">❌ Rechazar</button>
+    </form>
+  {% else %}
+    <div class="res {% if pago.estado == 'APROBADO' %}ok{% else %}no{% endif %}">
+      Este pago ya fue {{ pago.get_estado_display|lower }}{% if pago.vencimiento_nuevo %}: activo hasta el {{ pago.vencimiento_nuevo|date:"d/m/Y" }}{% endif %}.
+    </div>
+  {% endif %}
+</div>
+</body>
+</html>
