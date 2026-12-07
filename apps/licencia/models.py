@@ -43,6 +43,7 @@ class PagoLicencia(models.Model):
     email_enviado = models.BooleanField(default=False)
     error_email = models.TextField(blank=True)
     resuelto_en = models.DateTimeField(null=True, blank=True)
+    motivo_rechazo = models.TextField(blank=True)
     vencimiento_anterior = models.DateField(null=True, blank=True)
     vencimiento_nuevo = models.DateField(null=True, blank=True)
 

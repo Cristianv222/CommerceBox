@@ -88,7 +88,12 @@ def estado_licencia(hoy: date = None) -> dict:
         texto_corto = f"{d} día{'s' if d != 1 else ''}"
 
     pendiente = PagoLicencia.objects.filter(estado='PENDIENTE').exists()
+    ultimo = PagoLicencia.objects.first()  # el más reciente
+    rechazo = ultimo if (ultimo and ultimo.estado == 'RECHAZADO') else None
     return {
+        'ultimo_rechazo_motivo': rechazo.motivo_rechazo if rechazo else '',
+        'ultimo_rechazo_numero': rechazo.numero_comprobante if rechazo else '',
+        'hay_rechazo': bool(rechazo),
         'porcentaje': porcentaje,
         'nivel': nivel,
         'texto_corto': texto_corto,
@@ -125,10 +130,11 @@ def aprobar_pago(pago: PagoLicencia) -> PagoLicencia:
 
 
 @transaction.atomic
-def rechazar_pago(pago: PagoLicencia) -> PagoLicencia:
+def rechazar_pago(pago: PagoLicencia, motivo: str = '') -> PagoLicencia:
     pago = PagoLicencia.objects.select_for_update().get(pk=pago.pk)
     if pago.estado == 'PENDIENTE':
         pago.estado = 'RECHAZADO'
+        pago.motivo_rechazo = (motivo or '').strip()[:500]
         pago.resuelto_en = timezone.now()
         pago.save()
     return pago

@@ -25,6 +25,7 @@
   <h1><i class="bi bi-lock-fill"></i> Sistema bloqueado</h1>
   <p>La licencia venció el <b>{{ licencia.vencimiento_texto }}</b> y terminó el periodo de gracia ({{ licencia.fin_gracia_texto }}).</p>
   <p>Para reactivar el sistema, sube el comprobante de tu pago. Se desbloqueará apenas sea aprobado.</p>
+  {% if licencia.hay_rechazo %}<p class="pend" style="background:#fee2e2;color:#991b1b"><i class="bi bi-x-circle-fill"></i> Tu último comprobante{% if licencia.ultimo_rechazo_numero %} ({{ licencia.ultimo_rechazo_numero }}){% endif %} fue <b>rechazado</b>{% if licencia.ultimo_rechazo_motivo %}: {{ licencia.ultimo_rechazo_motivo }}{% endif %}. Sube uno nuevo.</p>{% endif %}
   {% if licencia.pago_pendiente %}<p class="pend"><i class="bi bi-hourglass-split"></i> Ya hay un comprobante enviado y está en revisión. Recarga esta página luego de la aprobación.</p>{% endif %}
   <form id="f" enctype="multipart/form-data">
     <label for="c">Comprobante de pago (foto o PDF)</label>

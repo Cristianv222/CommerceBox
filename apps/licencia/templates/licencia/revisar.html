@@ -32,16 +32,21 @@
   {% if not es_pdf %}<img src="{% url 'licencia:archivo' pago.token %}" alt="Comprobante">{% else %}<p><a href="{% url 'licencia:archivo' pago.token %}" target="_blank" rel="noopener">Ver comprobante (PDF)</a></p>{% endif %}
 
   {% if resultado %}
-    <div class="res {% if pago.estado == 'APROBADO' %}ok{% else %}no{% endif %}">{{ resultado }}</div>
+    <div class="res {% if pago.estado == 'APROBADO' %}ok{% else %}no{% endif %}">{{ resultado }}{% if pago.motivo_rechazo %}<br>Motivo: {{ pago.motivo_rechazo }}{% endif %}</div>
   {% elif pago.estado == 'PENDIENTE' %}
-    <form method="post" class="btns">
+    {% if error %}<div class="res no" style="margin-bottom:10px">{{ error }}</div>{% endif %}
+    <form method="post">
       {% csrf_token %}
-      <button type="submit" name="accion" value="aprobar" class="ap {% if accion == 'aprobar' %}sug{% endif %}"><i class="bi bi-check-circle-fill"></i> Confirmar aprobación</button>
-      <button type="submit" name="accion" value="rechazar" class="re {% if accion == 'rechazar' %}sug{% endif %}"><i class="bi bi-x-circle-fill"></i> Rechazar</button>
+      <label for="motivo" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">Motivo (obligatorio solo si rechazas)</label>
+      <textarea id="motivo" name="motivo" rows="2" maxlength="500" placeholder="Ej: El valor no coincide con la licencia, comprobante ilegible..." style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-bottom:12px">{{ request.POST.motivo }}</textarea>
+      <div class="btns">
+        <button type="submit" name="accion" value="aprobar" class="ap {% if accion == 'aprobar' %}sug{% endif %}"><i class="bi bi-check-circle-fill"></i> Confirmar aprobación</button>
+        <button type="submit" name="accion" value="rechazar" class="re {% if accion == 'rechazar' %}sug{% endif %}"><i class="bi bi-x-circle-fill"></i> Rechazar</button>
+      </div>
     </form>
   {% else %}
     <div class="res {% if pago.estado == 'APROBADO' %}ok{% else %}no{% endif %}">
-      Este pago ya fue {{ pago.get_estado_display|lower }}{% if pago.vencimiento_nuevo %}: activo hasta el {{ pago.vencimiento_nuevo|date:"d/m/Y" }}{% endif %}.
+      Este pago ya fue {{ pago.get_estado_display|lower }}{% if pago.vencimiento_nuevo %}: activo hasta el {{ pago.vencimiento_nuevo|date:"d/m/Y" }}{% endif %}.{% if pago.motivo_rechazo %}<br>Motivo: {{ pago.motivo_rechazo }}{% endif %}
     </div>
   {% endif %}
 </div>

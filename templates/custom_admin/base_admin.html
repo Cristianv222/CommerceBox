@@ -1201,6 +1201,13 @@
                 <i class="bi bi-printer-fill menu-item-icon"></i>
                 <span class="menu-item-text">Hardware</span>
             </a>
+
+            {% if licencia %}
+            <a href="#" class="menu-item-single" onclick="licVerHistorial(); return false;">
+                <i class="bi bi-key-fill menu-item-icon"></i>
+                <span class="menu-item-text">Licencia y pagos</span>
+            </a>
+            {% endif %}
         </div>
     </div>
 

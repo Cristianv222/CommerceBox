@@ -104,19 +104,25 @@ def revisar_pago(request, token):
         raise Http404('Enlace inválido')
 
     resultado = None
+    error = None
     if request.method == 'POST' and pago.estado == 'PENDIENTE':
         accion = request.POST.get('accion')
         if accion == 'aprobar':
             pago = aprobar_pago(pago)
             resultado = f"Pago aprobado. Sistema activo hasta el {fecha_larga(pago.vencimiento_nuevo)}."
         elif accion == 'rechazar':
-            pago = rechazar_pago(pago)
-            resultado = 'Pago rechazado. El cliente deberá subir otro comprobante.'
+            motivo = (request.POST.get('motivo') or '').strip()
+            if len(motivo) < 3:
+                error = 'Escribe el motivo del rechazo para que el cliente sepa qué corregir.'
+            else:
+                pago = rechazar_pago(pago, motivo)
+                resultado = 'Pago rechazado. El cliente verá el motivo y podrá subir otro comprobante.'
 
     return render(request, 'licencia/revisar.html', {
         'pago': pago,
         'accion': request.GET.get('accion', ''),
         'resultado': resultado,
+        'error': error,
         'es_pdf': pago.comprobante.name.lower().endswith('.pdf'),
         'licencia': estado_licencia(),
     })
@@ -170,6 +176,7 @@ def historial(request):
             'estado': p.estado,
             'estado_texto': p.get_estado_display(),
             'cubre_hasta': p.vencimiento_nuevo.strftime('%d/%m/%Y') if p.vencimiento_nuevo else '',
+            'motivo': p.motivo_rechazo,
             'aprobado': timezone.localtime(p.resuelto_en).strftime('%d/%m/%Y %H:%M') if p.resuelto_en else '',
             'imagen': request.build_absolute_uri(f"/licencia/pago/{p.id}/archivo/"),
         })

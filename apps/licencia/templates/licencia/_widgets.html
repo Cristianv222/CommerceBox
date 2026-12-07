@@ -76,6 +76,7 @@
 <div class="lic-overlay" id="licPago" onclick="if(event.target===this)licCerrar('licPago')">
   <form class="lic-dialog" onsubmit="return licEnviar(event, '{% url 'licencia:subir_comprobante' %}', 'licPago')">
     <h3><i class="bi bi-receipt"></i> Subir comprobante de pago</h3>
+    {% if licencia.hay_rechazo %}<p style="background:#fee2e2;color:#991b1b;padding:8px 10px;border-radius:8px"><i class="bi bi-x-circle-fill"></i> Tu último comprobante{% if licencia.ultimo_rechazo_numero %} ({{ licencia.ultimo_rechazo_numero }}){% endif %} fue <b>rechazado</b>{% if licencia.ultimo_rechazo_motivo %}: {{ licencia.ultimo_rechazo_motivo }}{% endif %}.</p>{% endif %}
     <p>Adjunta la foto o PDF de tu transferencia. Se activará apenas sea aprobado.</p>
     <label for="licCompFile">Comprobante</label>
     <input id="licCompFile" type="file" name="comprobante" accept="image/*,application/pdf" required>
@@ -186,7 +187,7 @@
       const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
       body.innerHTML = '<table class="lic-hist"><tr><th>Fecha</th><th>N° comprobante</th><th>Valor</th><th>Estado</th><th>Cubre hasta</th><th></th></tr>' +
         d.pagos.map(p => '<tr><td>' + esc(p.fecha) + '</td><td>' + esc(p.numero) + '</td><td>$' + esc(p.monto) + '</td>' +
-          '<td><span class="lic-badge ' + esc(p.estado) + '">' + esc(p.estado_texto) + '</span></td><td>' + esc(p.cubre_hasta || '-') + '</td>' +
+          '<td><span class="lic-badge ' + esc(p.estado) + '">' + esc(p.estado_texto) + '</span>' + (p.motivo ? '<div style="font-size:12px;color:#991b1b;margin-top:3px">Motivo: ' + esc(p.motivo) + '</div>' : '') + '</td><td>' + esc(p.cubre_hasta || '-') + '</td>' +
           '<td><a href="' + esc(p.imagen) + '" target="_blank" rel="noopener">Ver imagen</a></td></tr>').join('') + '</table>';
     } catch (e) { body.textContent = 'No se pudo cargar el historial.'; }
   };
