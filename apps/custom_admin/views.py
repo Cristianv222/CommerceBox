@@ -271,12 +271,23 @@ def productos_view(request):
     iva_activo = config.iva_activo if config else False
     porcentaje_iva = config.porcentaje_iva if config else 0
     
+    # Estadísticas sobre TODOS los productos filtrados (no solo la página actual)
+    from django.db.models import Count
+    stats = productos.aggregate(
+        total=Count('id'),
+        activos=Count('id', filter=Q(activo=True)),
+        quintales=Count('id', filter=Q(tipo_inventario='QUINTAL')),
+        normales=Count('id', filter=Q(tipo_inventario='NORMAL')),
+        con_iva=Count('id', filter=Q(aplica_impuestos=True)),
+    )
+
     # Paginación
     paginator = Paginator(productos, 20)
     page_number = request.GET.get('page', 1)
     page_obj = paginator.get_page(page_number)
     
     context = {
+        'stats': stats,
         'productos': page_obj,
         'page_obj': page_obj,
         'marcas': marcas,
