@@ -12,6 +12,7 @@ redis==4.6.0
 # Tareas asíncronas
 celery==5.3.4
 celery[redis]==5.3.4
+kombu==5.3.7  # 5.5+ exige redis-py>=6.1; fijado por compatibilidad con redis==4.6.0
 django-celery-beat==2.5.0
 
 # Autenticación y seguridad
