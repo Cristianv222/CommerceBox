@@ -74,8 +74,24 @@ def estado_licencia(hoy: date = None) -> dict:
     else:
         fase = 'BLOQUEADO'
 
+    # Progreso del ciclo (del corte anterior al próximo) para la barra del encabezado
+    ciclo_inicio = date(venc.year - 1, 12, DIA_CORTE) if venc.month == 1 else date(venc.year, venc.month - 1, DIA_CORTE)
+    total = max((venc - ciclo_inicio).days, 1)
+    porcentaje = min(max(round((hoy - ciclo_inicio).days / total * 100), 0), 100)
+    nivel = {'OK': 'ok', 'AVISO': 'aviso'}.get(fase, 'critico')
+    if fase == 'GRACIA':
+        texto_corto = f"Vencida, bloqueo en {max((fin_gracia - hoy).days + 1, 1)} d"
+    elif fase == 'VENCE_HOY':
+        texto_corto = 'Vence hoy'
+    else:
+        d = (venc - hoy).days
+        texto_corto = f"{d} día{'s' if d != 1 else ''}"
+
     pendiente = PagoLicencia.objects.filter(estado='PENDIENTE').exists()
     return {
+        'porcentaje': porcentaje,
+        'nivel': nivel,
+        'texto_corto': texto_corto,
         'fase': fase,
         'vencimiento': venc,
         'vencimiento_texto': fecha_larga(venc),

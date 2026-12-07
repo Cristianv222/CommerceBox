@@ -91,6 +91,8 @@
             left: 70px;
         }
 
+        .topbar-left { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+
         .topbar-search {
             flex: 1;
             max-width: 500px;
@@ -1204,9 +1206,8 @@
 
     <!-- TOPBAR -->
     <div class="topbar" id="topbar">
-        <div class="topbar-search position-relative">
-            <i class="bi bi-search"></i>
-            <input type="text" placeholder="Buscar..." id="globalSearch" autocomplete="off">
+        <div class="topbar-left">
+        {% include 'licencia/_pill.html' %}
         </div>
 
         <div class="topbar-actions">

@@ -22,6 +22,8 @@
   <table>
     <tr><td>Enviado</td><td>{{ pago.creado|date:"d/m/Y H:i" }}</td></tr>
     <tr><td>Subido por</td><td>{{ pago.subido_por|default:"-" }}</td></tr>
+    <tr><td>N° comprobante</td><td>{{ pago.numero_comprobante|default:"-" }}</td></tr>
+    <tr><td>Valor pagado</td><td>${{ pago.monto|default:"-" }}</td></tr>
     <tr><td>Nota</td><td>{{ pago.nota|default:"-" }}</td></tr>
     <tr><td>Corte actual</td><td>{{ licencia.vencimiento_texto }} ({{ licencia.fase }})</td></tr>
     <tr><td>Estado</td><td><b>{{ pago.get_estado_display }}</b></td></tr>

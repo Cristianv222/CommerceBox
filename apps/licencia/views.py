@@ -3,8 +3,11 @@ import os
 from datetime import timedelta
 
 import mimetypes
+import re
 import uuid
+from decimal import Decimal, InvalidOperation
 
+from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -45,6 +48,19 @@ def subir_comprobante(request):
     if error:
         return JsonResponse({'success': False, 'error': error}, status=400)
 
+    numero = re.sub(r'\s+', '', (request.POST.get('numero_comprobante') or '')).upper()[:60]
+    if len(numero) < 3:
+        return JsonResponse({'success': False, 'error': 'Ingresa el número de comprobante.'}, status=400)
+    try:
+        monto = Decimal((request.POST.get('monto') or '').replace(',', '.')).quantize(Decimal('0.01'))
+        if monto <= 0 or monto > Decimal('99999999'):
+            raise InvalidOperation
+    except InvalidOperation:
+        return JsonResponse({'success': False, 'error': 'Ingresa el valor pagado (mayor a 0).'}, status=400)
+    if PagoLicencia.objects.filter(numero_comprobante=numero).exclude(estado='RECHAZADO').exists():
+        return JsonResponse({'success': False,
+                             'error': 'Ese número de comprobante ya fue registrado. Verifica el número.'}, status=400)
+
     hace_24h = timezone.now() - timedelta(hours=24)
     if PagoLicencia.objects.filter(creado__gte=hace_24h).count() >= 5:
         return JsonResponse({'success': False,
@@ -59,6 +75,8 @@ def subir_comprobante(request):
     f.name = f"{uuid.uuid4().hex}{os.path.splitext(f.name)[1].lower()}"
     pago = PagoLicencia.objects.create(
         comprobante=f,
+        numero_comprobante=numero,
+        monto=monto,
         nota=(request.POST.get('nota') or '').strip()[:1000],
         subido_por=quien,
     )
@@ -131,6 +149,40 @@ def archivo_comprobante(request, token):
     try:
         pago = PagoLicencia.objects.get(token=token)
     except PagoLicencia.DoesNotExist:
+        raise Http404()
+    tipo = mimetypes.guess_type(pago.comprobante.name)[0] or 'application/octet-stream'
+    resp = FileResponse(pago.comprobante.open('rb'), content_type=tipo)
+    resp['Content-Disposition'] = f'inline; filename="{os.path.basename(pago.comprobante.name)}"'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
+@login_required
+def historial(request):
+    """Pagos de licencia registrados (rastro visible para el cliente)."""
+    pagos = []
+    for p in PagoLicencia.objects.all()[:50]:
+        pagos.append({
+            'id': str(p.id),
+            'fecha': timezone.localtime(p.creado).strftime('%d/%m/%Y %H:%M'),
+            'numero': p.numero_comprobante or '-',
+            'monto': f"{p.monto:.2f}" if p.monto is not None else '-',
+            'estado': p.estado,
+            'estado_texto': p.get_estado_display(),
+            'cubre_hasta': p.vencimiento_nuevo.strftime('%d/%m/%Y') if p.vencimiento_nuevo else '',
+            'aprobado': timezone.localtime(p.resuelto_en).strftime('%d/%m/%Y %H:%M') if p.resuelto_en else '',
+            'imagen': request.build_absolute_uri(f"/licencia/pago/{p.id}/archivo/"),
+        })
+    e = estado_licencia()
+    return JsonResponse({'pagos': pagos, 'vencimiento': e['vencimiento_texto'], 'fase': e['fase']})
+
+
+@login_required
+def archivo_pago(request, pago_id):
+    """Imagen del comprobante para usuarios con sesión (historial)."""
+    try:
+        pago = PagoLicencia.objects.get(pk=pago_id)
+    except (PagoLicencia.DoesNotExist, ValueError):
         raise Http404()
     tipo = mimetypes.guess_type(pago.comprobante.name)[0] or 'application/octet-stream'
     resp = FileResponse(pago.comprobante.open('rb'), content_type=tipo)

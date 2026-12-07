@@ -1,0 +1,14 @@
+{% if licencia %}
+<div class="lic-wrap">
+  <div class="lic-pill {{ licencia.nivel }}" role="button" tabindex="0"
+       title="Licencia: corte el {{ licencia.vencimiento_texto }}. Clic para ver el historial de pagos."
+       onclick="licVerHistorial()" onkeydown="if(event.key==='Enter')licVerHistorial()">
+    <span>🔑 Licencia: {{ licencia.texto_corto }}</span>
+    <span class="lic-track"><span class="lic-fill" style="width: {{ licencia.porcentaje }}%; display:block"></span></span>
+    <span class="lic-sub" style="font-weight:500; color:#64748b">{{ licencia.vencimiento|date:"d/m/Y" }}</span>
+  </div>
+  {% if licencia.mostrar_barra %}
+  <button type="button" class="lic-renovar {{ licencia.nivel }}" onclick="licAbrir('licPago')">💳 Renovar licencia</button>
+  {% endif %}
+</div>
+{% endif %}

@@ -28,6 +28,10 @@
   <form id="f" enctype="multipart/form-data">
     <label for="c">Comprobante de pago (foto o PDF)</label>
     <input id="c" type="file" name="comprobante" accept="image/*,application/pdf" required>
+    <label for="nc">Número de comprobante</label>
+    <input id="nc" type="text" name="numero_comprobante" maxlength="60" required placeholder="Ej: 123456789">
+    <label for="mv">Valor pagado ($)</label>
+    <input id="mv" type="number" name="monto" step="0.01" min="0.01" required placeholder="0.00">
     <label for="n">Tu nombre</label>
     <input id="n" type="text" name="nombre" maxlength="150" placeholder="Quién realiza el pago">
     <label for="t">Nota (opcional)</label>

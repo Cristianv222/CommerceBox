@@ -59,6 +59,8 @@ def enviar_comprobante(pago, request, estado):
         <tr><td><b>Negocio:</b></td><td>{html.escape(negocio)}</td></tr>
         <tr><td><b>Sistema:</b></td><td>{html.escape(request.get_host())}</td></tr>
         <tr><td><b>Subido por:</b></td><td>{html.escape(pago.subido_por or '-')}</td></tr>
+        <tr><td><b>N° comprobante:</b></td><td>{html.escape(pago.numero_comprobante or '-')}</td></tr>
+        <tr><td><b>Valor pagado:</b></td><td>${pago.monto if pago.monto is not None else '-'}</td></tr>
         <tr><td><b>Corte actual:</b></td><td>{estado['vencimiento_texto']} (fase: {estado['fase']})</td></tr>
         <tr><td><b>Nota:</b></td><td>{html.escape(pago.nota or '-')}</td></tr>
       </table>
